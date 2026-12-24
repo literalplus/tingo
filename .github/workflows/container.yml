@@ -23,7 +23,7 @@ jobs:
     runs-on: ci-runners
     timeout-minutes: 60
     container:
-      image: ubuntu:24.04
+      image: ubuntu:26.04
       options: --privileged --security-opt seccomp=unconfined
     steps:
       - uses: actions/checkout@v4
