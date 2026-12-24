@@ -21,7 +21,7 @@ jobs:
     # this repository. Fork pull requests are intentionally not built here.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # Stacker needs host user namespaces and LXC; do not run it inside Kaniko.
-    runs-on: ubuntu-24.04
+    runs-on: ci-runners
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
