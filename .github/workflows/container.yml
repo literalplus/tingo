@@ -20,17 +20,19 @@ jobs:
     # Registry credentials are only available to pull requests originating in
     # this repository. Fork pull requests are intentionally not built here.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    # Stacker needs host user namespaces and LXC; do not run it inside Kaniko.
     runs-on: ci-runners
     timeout-minutes: 60
+    container:
+      image: ubuntu:24.04
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
 
       - name: Enable ARM64 emulation
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y qemu-user-static binfmt-support uidmap
-          sudo update-binfmts --enable qemu-aarch64
+          apt-get update
+          apt-get install --no-install-recommends -y qemu-user-static binfmt-support curl ca-certificates
+          update-binfmts --enable qemu-aarch64
 
       - name: Install Stacker
         env:
@@ -47,9 +49,6 @@ jobs:
           chmod +x "$HOME/.local/bin/stacker"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/stacker" --version
-
-      - name: Configure rootless Stacker
-        run: sudo "$HOME/.local/bin/stacker" unpriv-setup
 
       - name: Build image
         run: stacker build --layer-type tar --stacker-file stacker.yaml
