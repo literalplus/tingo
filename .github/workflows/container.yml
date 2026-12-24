@@ -28,23 +28,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Enable ARM64 emulation
+      - name: Install build tools
         run: |
           apt-get update
-          apt-get install --no-install-recommends -y qemu-user-static binfmt-support curl ca-certificates
-          update-binfmts --enable qemu-aarch64
+          apt-get install --no-install-recommends -y curl ca-certificates
 
       - name: Install Stacker
         env:
-          STACKER_VERSION: v1.0.0-rc8
+          STACKER_VERSION: v1.4.0
         run: |
           set -eu
           mkdir -p "$HOME/.local/bin"
+          case "$(uname -m)" in
+            x86_64)
+              stacker_arch=amd64
+              stacker_sha256=5684d1b4a7a6e232c6ddb7f5cce0ecad39bc2a3b36c3744283737ed08fffdae2
+              ;;
+            aarch64|arm64)
+              stacker_arch=arm64
+              stacker_sha256=cd4e587e4a655b96e797f70a08cf98b4c055078201e31cfb4666aa037e048f0b
+              ;;
+            *)
+              echo "Unsupported runner architecture: $(uname -m)" >&2
+              exit 1
+              ;;
+          esac
           curl --fail --location --retry 3 \
-            "https://github.com/project-stacker/stacker/releases/download/$STACKER_VERSION/stacker" \
+            "https://github.com/project-stacker/stacker/releases/download/$STACKER_VERSION/stacker-linux-$stacker_arch" \
             --output "$HOME/.local/bin/stacker"
           printf '%s  %s\n' \
-            abbc4fe43ae64defb773b376eab2d592def00082d91b83074714903001584a17 \
+            "$stacker_sha256" \
             "$HOME/.local/bin/stacker" | sha256sum --check
           chmod +x "$HOME/.local/bin/stacker"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"

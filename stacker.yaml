@@ -1,10 +1,9 @@
-# The pinned v1.0.0-rc8 binary accepts the legacy singular `import` directive.
 build:
   from:
     type: docker
     url: docker://gradle:7.6-jdk17
   arch: arm64
-  import:
+  imports:
     - build.gradle
     - settings.gradle
     - package.json
@@ -45,7 +44,7 @@ tingo:
     type: docker
     url: docker://alpine:3
   arch: arm64
-  import:
+  imports:
     - path: stacker://jre-build/javaruntime
       dest: /opt/java/openjdk/
     - path: stacker://build/home/gradle/build/libs/tingo.jar
