@@ -26,7 +26,7 @@ FROM docker.io/gradle:7.6-jdk17 AS build
 
 COPY . .
 
-RUN gradle build
+RUN gradle --no-daemon build
 
 FROM docker.io/alpine:3 AS run
 ENV JAVA_HOME=/opt/java/openjdk

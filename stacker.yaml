@@ -15,7 +15,7 @@ build:
     export PATH="$JAVA_HOME/bin:$PATH"
     cd /home/gradle
     cp -a /stacker/imports/. .
-    gradle build
+    gradle --no-daemon build
   build_only: true
 
 jre-build:
