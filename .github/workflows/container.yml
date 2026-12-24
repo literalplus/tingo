@@ -20,18 +20,41 @@ jobs:
     # Registry credentials are only available to pull requests originating in
     # this repository. Fork pull requests are intentionally not built here.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ci-runners
+    # Stacker needs host user namespaces and LXC; do not run it inside Kaniko.
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
-    container:
-      image: gcr.io/kaniko-project/executor:v1.24.0-debug
-      options: --entrypoint ""
-      env:
-        PATH: /busybox:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-    defaults:
-      run:
-        shell: sh
     steps:
-      - name: Build and push image to Zot
+      - uses: actions/checkout@v4
+
+      - name: Enable ARM64 emulation
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y qemu-user-static binfmt-support uidmap
+          sudo update-binfmts --enable qemu-aarch64
+
+      - name: Install Stacker
+        env:
+          STACKER_VERSION: v1.0.0-rc8
+        run: |
+          set -eu
+          mkdir -p "$HOME/.local/bin"
+          curl --fail --location --retry 3 \
+            "https://github.com/project-stacker/stacker/releases/download/$STACKER_VERSION/stacker" \
+            --output "$HOME/.local/bin/stacker"
+          printf '%s  %s\n' \
+            abbc4fe43ae64defb773b376eab2d592def00082d91b83074714903001584a17 \
+            "$HOME/.local/bin/stacker" | sha256sum --check
+          chmod +x "$HOME/.local/bin/stacker"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/stacker" --version
+
+      - name: Configure rootless Stacker
+        run: sudo "$HOME/.local/bin/stacker" unpriv-setup
+
+      - name: Build image
+        run: stacker build --layer-type tar --stacker-file stacker.yaml
+
+      - name: Publish image to Zot
         env:
           ZOT_REGISTRY: registry.lit.plus
           ZOT_USERNAME: ${{ secrets.ZOT_USERNAME }}
@@ -41,30 +64,23 @@ jobs:
           : "${ZOT_USERNAME:?Set the ZOT_USERNAME Actions secret}"
           : "${ZOT_PASSWORD:?Set the ZOT_PASSWORD Actions secret}"
 
-          auth="$(printf '%s:%s' "$ZOT_USERNAME" "$ZOT_PASSWORD" | base64 | tr -d '\n')"
-          umask 077
-          mkdir -p /kaniko/.docker
-          printf '{"auths":{"%s":{"auth":"%s"}}}\n' \
-            "$ZOT_REGISTRY" "$auth" > /kaniko/.docker/config.json
-
-          image="$ZOT_REGISTRY/tingo"
-          set -- --destination "$image:sha-$GITHUB_SHA"
+          set -- --tag "sha-$GITHUB_SHA"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             [ "$GITHUB_REF" = refs/heads/master ]
-            set -- "$@" --destination "$image:master" --destination "$image:latest"
+            set -- "$@" --tag master --tag latest
           else
             pr_number=${GITHUB_REF#refs/pull/}
             pr_number=${pr_number%/merge}
             case "$pr_number" in
               ''|*[!0-9]*) echo "Unexpected pull request ref: $GITHUB_REF" >&2; exit 1 ;;
             esac
-            set -- "$@" --destination "$image:pr-$pr_number"
+            set -- "$@" --tag "pr-$pr_number"
           fi
 
-          /kaniko/executor \
-            --context "git://github.com/${GITHUB_REPOSITORY}.git#${GITHUB_REF}#${GITHUB_SHA}" \
-            --dockerfile Dockerfile \
-            --customPlatform linux/arm64 \
-            --cache=true \
-            --cache-repo "$ZOT_REGISTRY/tingo-cache" \
+          stacker publish \
+            --layer-type tar \
+            --url "docker://$ZOT_REGISTRY" \
+            --username "$ZOT_USERNAME" \
+            --password "$ZOT_PASSWORD" \
+            --stacker-file stacker.yaml \
             "$@"
