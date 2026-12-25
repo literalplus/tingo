@@ -26,7 +26,7 @@ RUN $JAVA_HOME/bin/jlink \
          --compress=zip-6 \
          --output /javaruntime
 
-FROM docker.io/node:22-bookworm-slim AS node
+FROM docker.io/node:26-bookworm-slim AS node
 
 FROM docker.io/eclipse-temurin:25.0.5.1_2-jdk AS build
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
