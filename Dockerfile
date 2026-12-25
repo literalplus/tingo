@@ -34,10 +34,13 @@ ENV PATH "${JAVA_HOME}/bin:${PATH}"
 COPY --from=jre-build /javaruntime $JAVA_HOME
 COPY --from=build /home/gradle/build/libs/tingo.jar /tingo.jar
 
-RUN chmod -R a+rX "$JAVA_HOME" && chmod a+rx "$JAVA_HOME/bin/java"
+RUN chmod -R a+rX "$JAVA_HOME" && chmod a+rx "$JAVA_HOME/bin/java" \
+    && stat -c '%A %a %u:%g %n' /opt /opt/java "$JAVA_HOME" "$JAVA_HOME/bin" "$JAVA_HOME/bin/java" \
+    && "$JAVA_HOME/bin/java" -version
 
 USER 1001
-RUN "$JAVA_HOME/bin/java" -version
+RUN id && stat -c '%A %a %u:%g %n' /opt /opt/java "$JAVA_HOME" "$JAVA_HOME/bin" "$JAVA_HOME/bin/java" \
+    && "$JAVA_HOME/bin/java" -version
 USER 0
 
 EXPOSE 8080
