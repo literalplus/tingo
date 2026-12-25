@@ -34,6 +34,8 @@ ENV PATH "${JAVA_HOME}/bin:${PATH}"
 COPY --from=jre-build /javaruntime $JAVA_HOME
 COPY --from=build /home/gradle/build/libs/tingo.jar /tingo.jar
 
+RUN chmod -R a+rX "$JAVA_HOME" && chmod a+rx "$JAVA_HOME/bin/java"
+
 EXPOSE 8080
 ENTRYPOINT ["/opt/java/openjdk/bin/java", "-jar"]
 CMD ["-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=80.0", "/tingo.jar"]
