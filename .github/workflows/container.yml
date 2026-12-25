@@ -31,6 +31,12 @@ jobs:
       run:
         shell: sh
     steps:
+      # Use the runner's checked-out tree; Kaniko cannot reliably resolve the
+      # synthetic refs/pull/<n>/merge commit through a remote Git context.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - name: Build and push image to Zot
         env:
           ZOT_REGISTRY: registry.lit.plus
@@ -66,8 +72,8 @@ jobs:
 
           # Old cached layers may contain directories created under umask 077.
           /kaniko/executor \
-            --context "git://github.com/${GITHUB_REPOSITORY}.git#${GITHUB_REF}#${GITHUB_SHA}" \
-            --dockerfile Dockerfile \
+            --context "$GITHUB_WORKSPACE" \
+            --dockerfile "$GITHUB_WORKSPACE/Dockerfile" \
             --customPlatform linux/arm64 \
             --cache=false \
             --digest-file=/kaniko/digest \
