@@ -1,6 +1,6 @@
 package li.l1t.tingo.security.auth;
 
-import io.jsonwebtoken.SignatureException;
+import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.Authentication;
@@ -8,11 +8,11 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
 
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Arrays;
 
@@ -64,7 +64,7 @@ public class JwtAuthenticationFilter extends AbstractAuthenticationProcessingFil
         UserDetails userDetails;
         try {
             userDetails = tokenHandler.parseUserFromToken(jwtToken);
-        } catch (SignatureException e) { //Generated before server restart - Signature doesn't match
+        } catch (JwtException e) { //Invalid, expired, or generated before server restart
             throw new InsufficientAuthenticationException("Invalid JWT token");
         }
 

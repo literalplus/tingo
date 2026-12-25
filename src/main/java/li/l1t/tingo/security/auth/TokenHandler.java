@@ -1,7 +1,6 @@
 package li.l1t.tingo.security.auth;
 
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import li.l1t.tingo.misc.PersistentTokenGenerator;
 import li.l1t.tingo.model.GuestUser;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -30,9 +29,10 @@ public class TokenHandler {
 
     public UserDetails parseUserFromToken(String token) {
         String username = Jwts.parser()
-                .setSigningKey(tokenGenerator.getToken())
-                .parseClaimsJws(token)
-                .getBody()
+                .verifyWith(tokenGenerator.getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
                 .getSubject();
         if(GuestUser.NAME.equals(username)) {
             return GuestUserDetails.INSTANCE;
@@ -42,17 +42,17 @@ public class TokenHandler {
 
     public String createTokenForUser(Principal user) {
         return Jwts.builder()
-                .setSubject(user.getName())
-                .signWith(SignatureAlgorithm.HS256, tokenGenerator.getToken())
-                .setExpiration(Date.from(LocalDateTime.now().plusDays(7).atZone(ZoneId.systemDefault()).toInstant()))
+                .subject(user.getName())
+                .signWith(tokenGenerator.getSigningKey(), Jwts.SIG.HS256)
+                .expiration(Date.from(LocalDateTime.now().plusDays(7).atZone(ZoneId.systemDefault()).toInstant()))
                 .compact();
     }
 
     public String createGuestToken() {
         return Jwts.builder()
-                .setSubject(GuestUser.NAME)
-                .signWith(SignatureAlgorithm.HS256, tokenGenerator.getToken())
-                .setExpiration(Date.from(LocalDateTime.now().plusDays(2).atZone(ZoneId.systemDefault()).toInstant()))
+                .subject(GuestUser.NAME)
+                .signWith(tokenGenerator.getSigningKey(), Jwts.SIG.HS256)
+                .expiration(Date.from(LocalDateTime.now().plusDays(2).atZone(ZoneId.systemDefault()).toInstant()))
                 .compact();
     }
 }

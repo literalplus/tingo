@@ -1,6 +1,6 @@
 package li.l1t.tingo.exception;
 
-import io.jsonwebtoken.SignatureException;
+import io.jsonwebtoken.security.SignatureException;
 import li.l1t.tingo.model.dto.ErrorDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

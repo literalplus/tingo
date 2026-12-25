@@ -1,7 +1,7 @@
 package li.l1t.tingo.model.dto;
 
-import javax.validation.Valid;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * Data Transfer Object for an authentication request. This is a single object for both login and register requests.
