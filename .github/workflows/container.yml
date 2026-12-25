@@ -22,6 +22,8 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ci-runners
     timeout-minutes: 60
+    outputs:
+      image_digest: ${{ steps.build.outputs.image_digest }}
     container:
       image: gcr.io/kaniko-project/executor:v1.24.0-debug
       options: --entrypoint ""
@@ -32,6 +34,7 @@ jobs:
         shell: sh
     steps:
       - name: Build and push image to Zot
+        id: build
         env:
           ZOT_REGISTRY: registry.lit.plus
           ZOT_USERNAME: ${{ secrets.ZOT_USERNAME }}
@@ -67,4 +70,48 @@ jobs:
             --customPlatform linux/arm64 \
             --cache=true \
             --cache-repo "$ZOT_REGISTRY/tingo-cache" \
+            --digest-file=/kaniko/digest \
             "$@"
+
+          digest="$(cat /kaniko/digest)"
+          case "$digest" in
+            sha256:*) digest_hex=${digest#sha256:} ;;
+            *) echo "Kaniko returned an invalid digest: $digest" >&2; exit 1 ;;
+          esac
+          case "$digest_hex" in
+            ''|*[!0-9a-f]*) echo "Kaniko returned an invalid digest: $digest" >&2; exit 1 ;;
+          esac
+          [ "${#digest_hex}" -eq 64 ] || {
+            echo "Kaniko returned an invalid digest: $digest" >&2
+            exit 1
+          }
+          printf 'image_digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+
+  notify-gitlab:
+    needs: build-and-push
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    runs-on: ci-runners
+    timeout-minutes: 5
+    steps:
+      - name: Trigger GitLab image update
+        env:
+          GITLAB_TRIGGER_TOKEN: ${{ secrets.GITLAB_IMAGE_UPDATE_TRIGGER_TOKEN }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.image_digest }}
+          UPSTREAM_COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          : "${GITLAB_TRIGGER_TOKEN:?Set the GITLAB_IMAGE_UPDATE_TRIGGER_TOKEN Actions secret}"
+          : "${IMAGE_DIGEST:?Kaniko did not return an image digest}"
+          command -v curl >/dev/null || {
+            echo "curl is required on the ci-runners host" >&2
+            exit 1
+          }
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 2 --retry-connrefused \
+            --request POST \
+            --form "token=$GITLAB_TRIGGER_TOKEN" \
+            --form "ref=main" \
+            --form "variables[UPSTREAM_APP]=tingo" \
+            --form "variables[UPSTREAM_COMMIT_SHA]=$UPSTREAM_COMMIT_SHA" \
+            --form "variables[UPSTREAM_IMAGE_DIGEST]=$IMAGE_DIGEST" \
+            "https://gitlab.com/api/v4/projects/noatnet-infra%2Fnoatnet-argocd/trigger/pipeline"
