@@ -31,12 +31,6 @@ jobs:
       run:
         shell: sh
     steps:
-      # Use the runner's checked-out tree; Kaniko cannot reliably resolve the
-      # synthetic refs/pull/<n>/merge commit through a remote Git context.
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
       - name: Build and push image to Zot
         env:
           ZOT_REGISTRY: registry.lit.plus
@@ -58,10 +52,14 @@ jobs:
 
           image="$ZOT_REGISTRY/tingo"
           set -- --destination "$image:sha-$GITHUB_SHA"
+          context="git://github.com/${GITHUB_REPOSITORY}.git#${GITHUB_REF}"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             [ "$GITHUB_REF" = refs/heads/master ]
+            context="$context#$GITHUB_SHA"
             set -- "$@" --destination "$image:master" --destination "$image:latest"
           else
+            # Kaniko's Git resolver cannot check out GitHub's synthetic PR merge SHA.
+            # Using the merge ref alone builds its current tree without that checkout.
             pr_number=${GITHUB_REF#refs/pull/}
             pr_number=${pr_number%/merge}
             case "$pr_number" in
@@ -72,8 +70,8 @@ jobs:
 
           # Old cached layers may contain directories created under umask 077.
           /kaniko/executor \
-            --context "$GITHUB_WORKSPACE" \
-            --dockerfile "$GITHUB_WORKSPACE/Dockerfile" \
+            --context "$context" \
+            --dockerfile Dockerfile \
             --customPlatform linux/arm64 \
             --cache=false \
             --digest-file=/kaniko/digest \
