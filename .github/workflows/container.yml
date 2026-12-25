@@ -53,25 +53,42 @@ jobs:
           image="$ZOT_REGISTRY/tingo"
           set -- --destination "$image:sha-$GITHUB_SHA"
           context="git://github.com/${GITHUB_REPOSITORY}.git#${GITHUB_REF}"
+          dockerfile=Dockerfile
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             [ "$GITHUB_REF" = refs/heads/master ]
             context="$context#$GITHUB_SHA"
             set -- "$@" --destination "$image:master" --destination "$image:latest"
           else
-            # Kaniko's Git resolver cannot check out GitHub's synthetic PR merge SHA.
-            # Using the merge ref alone builds its current tree without that checkout.
             pr_number=${GITHUB_REF#refs/pull/}
             pr_number=${pr_number%/merge}
             case "$pr_number" in
               ''|*[!0-9]*) echo "Unexpected pull request ref: $GITHUB_REF" >&2; exit 1 ;;
             esac
             set -- "$@" --destination "$image:pr-$pr_number"
+
+            # Kaniko's Git resolver cannot reliably clone GitHub's PR merge refs.
+            # Download the event's exact merge commit, not the moving merge ref.
+            case "$GITHUB_SHA" in
+              *[!0-9a-f]*|'') echo "Invalid commit SHA: $GITHUB_SHA" >&2; exit 1 ;;
+            esac
+            [ "${#GITHUB_SHA}" -eq 40 ] || {
+              echo "Invalid commit SHA: $GITHUB_SHA" >&2
+              exit 1
+            }
+            archive=/kaniko/pr-context.tar.gz
+            context=/kaniko/pr-context
+            mkdir "$context"
+            wget -q -T 30 -O "$archive" \
+              "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}"
+            tar -xzf "$archive" -C "$context" --strip-components=1
+            rm -f "$archive"
+            dockerfile="$context/Dockerfile"
           fi
 
           # Old cached layers may contain directories created under umask 077.
           /kaniko/executor \
             --context "$context" \
-            --dockerfile Dockerfile \
+            --dockerfile "$dockerfile" \
             --customPlatform linux/arm64 \
             --cache=false \
             --digest-file=/kaniko/digest \
