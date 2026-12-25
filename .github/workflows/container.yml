@@ -92,6 +92,9 @@ jobs:
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
     runs-on: ci-runners
     timeout-minutes: 5
+    container:
+      image: curlimages/curl:8.12.1
+      options: --entrypoint ""
     steps:
       - name: Trigger GitLab image update
         env:
