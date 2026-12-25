@@ -46,6 +46,9 @@ jobs:
           mkdir -p /kaniko/.docker
           printf '{"auths":{"%s":{"auth":"%s"}}}\n' \
             "$ZOT_REGISTRY" "$auth" > /kaniko/.docker/config.json
+          chmod 600 /kaniko/.docker/config.json
+          # Do not pass the credentials umask to the image builder.
+          umask 022
 
           image="$ZOT_REGISTRY/tingo"
           set -- --destination "$image:sha-$GITHUB_SHA"
@@ -61,12 +64,12 @@ jobs:
             set -- "$@" --destination "$image:pr-$pr_number"
           fi
 
+          # Old cached layers may contain directories created under umask 077.
           /kaniko/executor \
             --context "git://github.com/${GITHUB_REPOSITORY}.git#${GITHUB_REF}#${GITHUB_SHA}" \
             --dockerfile Dockerfile \
             --customPlatform linux/arm64 \
-            --cache=true \
-            --cache-repo "$ZOT_REGISTRY/tingo-cache" \
+            --cache=false \
             --digest-file=/kaniko/digest \
             "$@"
 
