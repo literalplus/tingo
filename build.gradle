@@ -45,7 +45,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.flywaydb:flyway-database-postgresql'
 
-    implementation 'org.webjars:jquery:2.1.4'
+    implementation 'org.webjars:jquery:2.2.4'
     implementation 'org.webjars:angular-ui-bootstrap:1.1.1-1'
     implementation 'org.webjars:angular-ui-router:0.2.17'
     implementation 'org.webjars:bootswatch-paper:3.3.5+4'
