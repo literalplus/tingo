@@ -1,4 +1,4 @@
-FROM docker.io/eclipse-temurin:25.0.5.1_2-jdk-alpine AS jre-build
+FROM docker.io/eclipse-temurin:27.0.1.0-jdk-alpine AS jre-build
 
 # Create a custom Java runtime
 # https://github.com/adoptium/containers/issues/80
@@ -28,7 +28,7 @@ RUN $JAVA_HOME/bin/jlink \
 
 FROM docker.io/node:22-bookworm-slim AS node
 
-FROM docker.io/eclipse-temurin:25.0.5.1_2-jdk AS build
+FROM docker.io/eclipse-temurin:27.0.1.0-jdk AS build
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
