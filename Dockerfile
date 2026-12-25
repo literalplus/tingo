@@ -8,9 +8,11 @@ FROM docker.io/eclipse-temurin:25.0.5.1_2-jdk-alpine AS jre-build
 # java.naming: For javax.naming.NamingException -> DataSourceBuilder$HikariDataSourceProperties
 # java.management: For javax.management.NotificationEmitter
 # java.instrument: For java.lang.instrument.ClassFileTransformer -> PersistenceUnit something
+# java.compiler: For javax.lang.model.SourceVersion -> Spring Data repository AOT processing
 # Keep the EC crypto provider available for TLS connections to PostgreSQL.
 RUN $JAVA_HOME/bin/jlink \
          --add-modules java.base \
+         --add-modules java.compiler \
          --add-modules java.desktop \
          --add-modules java.logging \
          --add-modules java.sql \
@@ -21,10 +23,16 @@ RUN $JAVA_HOME/bin/jlink \
          --strip-java-debug-attributes \
          --no-man-pages \
          --no-header-files \
-         --compress=2 \
+         --compress=zip-6 \
          --output /javaruntime
 
-FROM docker.io/eclipse-temurin:17.0.21.1_2-jdk AS build
+FROM docker.io/node:22-bookworm-slim AS node
+
+FROM docker.io/eclipse-temurin:25.0.5.1_2-jdk AS build
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
 WORKDIR /workspace
 COPY . .
