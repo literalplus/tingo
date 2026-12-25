@@ -3,7 +3,7 @@
 
 spring:
   datasource:
-    url: jdbc:mysql://localhost/tingo
+    url: jdbc:postgresql://localhost:5432/tingo
     username: tingo
     password: my-very-secure-password
 tingo:

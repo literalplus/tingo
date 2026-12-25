@@ -5,7 +5,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Controls displaying of error messages.
@@ -17,10 +18,10 @@ import javax.servlet.http.HttpServletRequest;
 public class TingoErrorController implements ErrorController {
     @RequestMapping(value = "/error")
     public String errorHtml(HttpServletRequest request, Model model) {
-        Object errCodeObj = request.getAttribute("javax.servlet.error.status_code");
+        Object errCodeObj = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
         int errorCode = errCodeObj == null ? 0 : (int) errCodeObj;
         model.addAttribute("errorCode", errCodeObj);
-        model.addAttribute("errorType", request.getAttribute("javax.servlet.error.exception"));
+        model.addAttribute("errorType", request.getAttribute(RequestDispatcher.ERROR_EXCEPTION));
 
         return switch (errorCode) {
             case 401 -> "error/401";
