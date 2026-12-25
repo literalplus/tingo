@@ -1,7 +1,7 @@
 plugins {
-    id "org.springframework.boot" version "3.5.16"
+    id "org.springframework.boot" version "4.2.1"
     id "io.spring.dependency-management" version "1.1.7"
-    id "com.github.node-gradle.node" version "3.1.1"
+    id "com.github.node-gradle.node" version "7.1.0"
     id "java"
     id "idea"
 }
@@ -20,39 +20,38 @@ repositories {
 }
 
 dependencies {
-    implementation(group: 'org.springframework.boot', name: 'spring-boot-starter-web') {
+    implementation('org.springframework.boot:spring-boot-starter-webmvc') {
         exclude module: 'spring-boot-starter-tomcat'
     }
-    implementation(group: 'org.springframework.boot', name: 'spring-boot-starter-jetty') {
+    implementation 'org.springframework.boot:spring-boot-starter-jackson'
+    implementation('org.springframework.boot:spring-boot-starter-jetty') {
         exclude group: 'org.apache.tomcat.embed', module: 'tomcat-embed-el'
     }
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-actuator'
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-security'
-    implementation(group: 'org.springframework.boot', name: 'spring-boot-starter-validation') {
-        exclude module: 'tomcat-embed-el'
-    }
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa'
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
 
-    compileOnly group: 'org.springframework.boot', name: 'spring-boot-devtools'
-    annotationProcessor group: 'org.springframework.boot', name: 'spring-boot-configuration-processor'
+    compileOnly 'org.springframework.boot:spring-boot-devtools'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
-    implementation group: 'org.apache.commons', name: 'commons-lang3', version: '3.3.2'
-    implementation group: 'io.jsonwebtoken', name: 'jjwt-api', version: '0.13.0'
-    runtimeOnly group: 'io.jsonwebtoken', name: 'jjwt-impl', version: '0.13.0'
-    runtimeOnly group: 'io.jsonwebtoken', name: 'jjwt-jackson', version: '0.13.0'
+    implementation 'org.apache.commons:commons-lang3:3.3.2'
+    implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
 
-    implementation group: 'org.postgresql', name: 'postgresql'
-    implementation group: 'org.flywaydb', name: 'flyway-core'
-    implementation group: 'org.flywaydb', name: 'flyway-database-postgresql'
+    implementation 'org.postgresql:postgresql'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
 
-    implementation group: 'org.webjars', name: 'jquery', version: '2.1.4'
-    implementation group: 'org.webjars', name: 'angular-ui-bootstrap', version: '1.1.1-1'
-    implementation group: 'org.webjars', name: 'angular-ui-router', version: '0.2.17'
-    implementation group: 'org.webjars', name: 'bootswatch-paper', version: '3.3.5+4'
-    implementation group: 'org.webjars', name: 'underscorejs', version: '1.8.3'
+    implementation 'org.webjars:jquery:2.1.4'
+    implementation 'org.webjars:angular-ui-bootstrap:1.1.1-1'
+    implementation 'org.webjars:angular-ui-router:0.2.17'
+    implementation 'org.webjars:bootswatch-paper:3.3.5+4'
+    implementation 'org.webjars:underscorejs:1.8.3'
 
-    testImplementation group: 'org.springframework.boot', name: 'spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
 
 tasks.withType(Test).configureEach {
@@ -74,8 +73,9 @@ bootJar {
 }
 
 node {
-    download = true
-    version = "12.18.3"
+    // Use the system Node.js: downloaded Linux binaries do not run on NixOS.
+    // The development shell and container build stage provide Node.js 22.
+    download = false
     npmInstallCommand = "ci"
 }
 

@@ -4,7 +4,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.boot.http.converter.autoconfigure.ServerHttpMessageConvertersCustomizer;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 
 /**
  * The Spring starter class for Tingo.
@@ -20,9 +21,11 @@ public class TingoStarter {
     }
 
     @Bean
-    public MappingJackson2HttpMessageConverter mappingJackson2HttpMessageConverter() {
-        MappingJackson2HttpMessageConverter converter = new MappingJackson2HttpMessageConverter();
-        converter.setJsonPrefix(")]}',\n"); //Prefix JSON to prevent it from being executed - prevents hackers from doing <script src="/api/stuff">
-        return converter; //Angular strips this prefix
+    public ServerHttpMessageConvertersCustomizer jsonPrefixCustomizer() {
+        return builder -> builder.configureMessageConverters(converter -> {
+            if (converter instanceof JacksonJsonHttpMessageConverter jacksonConverter) {
+                jacksonConverter.setJsonPrefix(")]}',\n");
+            }
+        });
     }
 }
