@@ -47,6 +47,33 @@ or by running the `.jar` file created in the `build/libs/` directory.
 
 It will start on port 8080 by default.
 
+### Authentication settings
+
+Authentication attempts to `/auth/login`, `/auth/register`, and `/auth/guest` share
+a per-client limit of 20 requests per minute. Configure it with
+`tingo.auth.rate-limit.requests`, `tingo.auth.rate-limit.window` (for example `1m`),
+and `tingo.auth.rate-limit.max-clients` (default 10000). When the client table is
+full, new clients are rejected until a slot expires. The limit is per application
+instance; multiple replicas need a shared rate limiter to enforce a global limit.
+The Micrometer counter `tingo.auth.rate_limit.rejected` records rejected requests;
+expose it through your existing metrics setup if monitoring is desired.
+
+By default, forwarded addresses are trusted from RFC 1918, loopback and link-local
+IPv4 addresses, and IPv6 ULA addresses. These broad defaults let any directly
+connected client in those ranges spoof `X-Forwarded-For`. Restrict
+`tingo.auth.rate-limit.trusted-proxies` to the exact addresses or CIDR ranges of
+the proxies whose connections reach the application, particularly when other
+private-network clients can connect directly. The Helm value
+`authRateLimit.trustedProxies` sets this property. Only trust proxies that sanitize
+or append the actual client address to `X-Forwarded-For`; include all trusted hops
+in the chain. Otherwise clients behind an untrusted proxy share a limit. Do not
+enable container-level forwarded-header processing, which would replace the peer
+address before it can be checked.
+
+The authentication cookie is `Secure` by default. For local HTTP development only,
+set `tingo.secure-auth-cookie: false` in your local configuration. Production should
+use HTTPS and keep this setting enabled.
+
 ## Deployment
 
 ```bash

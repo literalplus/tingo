@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.authentication.DisabledException;
 
 import java.security.SecureRandom;
 
@@ -32,6 +33,17 @@ class TokenHandlerTest {
         String token = tokenHandler.createTokenForUser(() -> "registered");
 
         assertEquals("registered", tokenHandler.parseUserFromToken(token).getUsername());
+    }
+
+    @Test
+    void rejectsTokenAfterUserIsDisabled() {
+        UserDetails disabled = User.withUsername("registered")
+                .password("unused").authorities("default").disabled(true).build();
+        TokenHandler handler = new TokenHandler(
+                new PersistentTokenGenerator(new SecureRandom()), username -> disabled);
+        String token = handler.createTokenForUser(() -> "registered");
+
+        assertThrows(DisabledException.class, () -> handler.parseUserFromToken(token));
     }
 
     @Test

@@ -5,6 +5,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
@@ -14,6 +16,7 @@ import jakarta.servlet.http.Cookie;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -76,5 +79,19 @@ class JwtAuthenticationFilterTest {
 
         assertThrows(InsufficientAuthenticationException.class,
                 () -> filter.attemptAuthentication(request, response));
+    }
+
+    @Test
+    void returnsUnauthorizedForDisabledUsers() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/teacher/list");
+        request.setRequestURI("/api/teacher/list");
+        request.addHeader("Authorization", "Bearer disabled-token");
+        when(tokenHandler.parseUserFromToken("disabled-token")).thenThrow(new DisabledException("disabled"));
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(request, response, chain);
+
+        assertEquals(401, response.getStatus());
+        assertNull(chain.getRequest());
     }
 }

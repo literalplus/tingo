@@ -56,6 +56,7 @@ dependencies {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    dependsOn npm_test
 }
 
 configurations.all {
@@ -89,6 +90,10 @@ npm_run_less {
     inputs.dir('src/main/less')
     inputs.dir(fileTree("node_modules").exclude(".cache"))
     outputs.dir("${project.genResDir}/static/css")
+}
+
+npm_test {
+    dependsOn npmInstall
 }
 
 "npm_run_copy-fonts" {

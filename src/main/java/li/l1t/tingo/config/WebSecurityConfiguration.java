@@ -1,6 +1,8 @@
 package li.l1t.tingo.config;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import li.l1t.tingo.security.auth.JwtAuthenticationFilter;
+import li.l1t.tingo.security.auth.AuthRateLimitFilter;
 import li.l1t.tingo.security.auth.TokenHandler;
 import li.l1t.tingo.service.UserService;
 import org.springframework.context.annotation.Bean;
@@ -32,12 +34,14 @@ public class WebSecurityConfiguration {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthRateLimitProperties rateLimitProperties,
+                                                   MeterRegistry meterRegistry) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
 //                .requestMatchers("/api/**", "/auth/status").authenticated() -> disabled for guest users
                         .anyRequest().permitAll())
                 .addFilterBefore(new JwtAuthenticationFilter(tokenHandler), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new AuthRateLimitFilter(rateLimitProperties, meterRegistry), UsernamePasswordAuthenticationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable); // We use Bearer auth, not forms or anything
         return http.build();
     }

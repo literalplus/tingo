@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/tingo.css"/>
 </head>
 
-<body>
+<body th:attr="data-secure-auth-cookie=${secureAuthCookie}">
 <div ng-controller="AuthController as auth">
     <nav class="navbar navbar-default navbar-fixed-top" ng-controller="NavDataController as navData" role="navigation">
         <div class="container-fluid" id="navfluid">

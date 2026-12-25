@@ -2,6 +2,10 @@
 # Note that properties are considered in this order:
 # http://docs.spring.io/spring-boot/docs/current/reference/htmlsingle/#boot-features-external-config
 
+server:
+  # The authentication rate limiter validates forwarded addresses itself.
+  forward-headers-strategy: none
+
 spring:
   profiles:
     active:

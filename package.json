@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "less": "lessc",
+    "test": "node --test src/test/js/*.test.js",
     "copy-fonts": "mkdir -p build/resources/generated/static/fonts && cp node_modules/bootstrap-less/fonts/** build/resources/generated/static/fonts/"
   },
   "devDependencies": {
