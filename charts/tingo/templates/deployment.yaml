@@ -28,6 +28,8 @@ spec:
       containers:
         - name: {{ .Chart.Name }}
           env:
+            - name: TINGO_AUTH_RATE_LIMIT_TRUSTED_PROXIES
+              value: {{ join "," .Values.authRateLimit.trustedProxies | quote }}
             - name: spring_datasource_hikari_mimimum_idle
               value: "0"
             - name: SPRING_DATASOURCE_URL

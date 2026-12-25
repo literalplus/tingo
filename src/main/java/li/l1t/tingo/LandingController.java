@@ -37,6 +37,7 @@ public class LandingController {
     public String main(Model model) {
         model.addAttribute("footerText", configuration.getFooterText());
         model.addAttribute("navbarLinks", configuration.getNavbarLinks());
+        model.addAttribute("secureAuthCookie", configuration.isSecureAuthCookie());
         return "main";
     }
 

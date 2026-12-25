@@ -289,7 +289,7 @@ tingoApp.factory('TokenService', ['$window', '$cookies',
         var token = null;
         var cookieOpts = {
             path: '/',
-            //secure: true, //doesn't work with local HTTP-only debug; TODO
+            secure: $window.document.body.getAttribute('data-secure-auth-cookie') !== 'false',
             expires: new Date(new Date().getTime() + (1000 * 60 * 60 * 24 * 15)) /* 15 days */
         };
 
@@ -316,7 +316,8 @@ tingoApp.factory('TokenService', ['$window', '$cookies',
 
         var storedToken = $window.localStorage.getItem('tingo-token');
         if (!!storedToken) {
-            token = storedToken;
+            // Reissue cookies created before Secure was enabled.
+            tokenService.setToken(storedToken);
         }
 
         return tokenService;

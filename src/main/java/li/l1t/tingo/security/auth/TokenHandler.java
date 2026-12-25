@@ -5,6 +5,7 @@ import li.l1t.tingo.misc.PersistentTokenGenerator;
 import li.l1t.tingo.model.GuestUser;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.stereotype.Service;
 
 import java.security.Principal;
@@ -37,7 +38,11 @@ public class TokenHandler {
         if(GuestUser.NAME.equals(username)) {
             return GuestUserDetails.INSTANCE;
         }
-        return userDetailsService.loadUserByUsername(username);
+        UserDetails user = userDetailsService.loadUserByUsername(username);
+        if (!user.isEnabled()) {
+            throw new DisabledException("User is disabled");
+        }
+        return user;
     }
 
     public String createTokenForUser(Principal user) {
